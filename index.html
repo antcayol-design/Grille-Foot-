@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grille foot</title>
+<meta name="claude:search" content="Jeu de grille 3x3 sur le football : trouver un joueur ayant porté le maillot de deux clubs ou d'un club et d'une sélection. Clubs médiatiques des cinq grands championnats européens et grandes nations de la Coupe du monde 2026. Pelouse verte, cases blanches, recherche de joueurs avec suggestions. Mode solo et une partie multijoueur en ligne partagée, course aux points entre amis. Proche de Tiki-Taka-Toe ou des grilles de type Immaculate Grid.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--pitch:light-dark(#1d7a3c,#0f4524);--pitch2:light-dark(#22873f,#125029);--cell:light-dark(#fff,#13261a);--ink:light-dark(#0e1f14,#eaf5ec);--mute:light-dark(#4f6656,#9fb8a6);--acc:#ffd426;--ok:light-dark(#d7f5dd,#1d5a30);--bad:#e5484d;--line:rgba(255,255,255,.55)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--pitch);background-image:repeating-linear-gradient(0deg,var(--pitch) 0 56px,var(--pitch2) 56px 112px);color:#fff;font:16px/1.5 Inter,system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+h1,h2,.hd{font-family:"Barlow Condensed",Impact,sans-serif}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,.c:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{max-width:560px;margin:0 auto;padding:18px 16px 8px;display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:40px;line-height:1.05;font-weight:800}
+h1 span{color:var(--acc)}
+.lv{display:flex;gap:6px;background:rgba(0,0,0,.25);padding:4px;border-radius:999px}
+.lv button{border:0;background:none;color:#fff;padding:8px 14px;border-radius:999px;min-height:40px;font-weight:600;font-size:14px}
+.lv button[aria-pressed=true]{background:var(--acc);color:#10210f}
+</style>
+<header>
+<h1>Grille <span>foot</span></h1>
+<div class="lv" role="group" aria-label="Difficulté">
+<button data-l="u" aria-pressed="true">Aléatoire</button>
+<button data-l="p" aria-pressed="false">Perso</button>
+</div>
+</header>
+
+<style>
+main{max-width:560px;margin:0 auto;padding:4px 12px 24px}
+.g{display:grid;grid-template-columns:minmax(0,.8fr) repeat(3,minmax(0,1fr));gap:6px;border:2px solid var(--line);border-radius:14px;padding:6px;background:rgba(0,0,0,.08)}
+.h{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6px 2px;min-height:64px}
+.h b{font-family:"Barlow Condensed",sans-serif;font-size:19px;line-height:1.05;font-weight:700}
+.h small{font-size:11px;opacity:.8;margin-top:2px}
+.h i{font-style:normal;font-size:24px;line-height:1}
+.k{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:10px;background:rgba(0,0,0,.25)}
+.k b{font-family:"Barlow Condensed",sans-serif;font-size:34px;line-height:1;color:var(--acc)}
+.k small{font-size:11px}
+.c{aspect-ratio:1;border:0;border-radius:10px;background:var(--cell);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px;text-align:center;font-size:13px;line-height:1.2;font-weight:600;transition:transform .15s}
+.c:hover{transform:scale(1.03)}
+.c.ok{background:var(--ok)}
+.c.ok small{font-weight:400;color:var(--mute);font-size:11px;margin-top:3px}
+.c.no{animation:sh .4s}
+.c .pl{font-size:26px;color:var(--mute);font-weight:400}
+.c .rv{font-weight:400;font-size:11px;color:var(--mute)}
+.c .rv b{color:var(--ink);font-weight:600}
+@keyframes sh{0%,100%{transform:none}25%{transform:translateX(-5px);background:var(--bad)}75%{transform:translateX(5px)}}
+.bar{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.bar button{flex:1;min-height:46px;border-radius:10px;border:2px solid #fff;background:none;color:#fff;font-weight:600}
+.bar button.p{background:var(--acc);border-color:var(--acc);color:#10210f}
+#msg{min-height:24px;margin-top:12px;text-align:center;font-weight:500}
+#end{display:none;margin-top:14px;background:var(--cell);color:var(--ink);border-radius:14px;padding:16px;text-align:center}
+#end h2{margin:0;font-size:34px;line-height:1.05}
+#end p{margin:6px 0 0;color:var(--mute)}
+.note{font-size:13px;opacity:.8;margin-top:18px;text-align:center}
+</style>
+<style>
+nav.md{max-width:560px;margin:0 auto;padding:0 12px 8px;display:flex;gap:8px}
+nav.md button{flex:1;min-height:44px;border-radius:10px;border:2px solid rgba(255,255,255,.6);background:none;color:#fff;font-weight:700;font-family:"Barlow Condensed",sans-serif;font-size:20px}
+nav.md button[aria-pressed=true]{background:#fff;color:var(--pitch);border-color:#fff}
+#toast{position:fixed;left:50%;top:12px;transform:translate(-50%,-140%);background:#10210f;color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;max-width:92vw;text-align:center;z-index:20;transition:transform .25s;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+#toast.on{transform:translate(-50%,0)}
+</style>
+<nav class="md"><button id="tSolo" aria-pressed="true">Solo</button><button id="tMp" aria-pressed="false">Multijoueur</button></nav>
+<div id="toast" role="status"></div>
+<main id="solo">
+<style>
+#bld{display:none;background:rgba(0,0,0,.25);border-radius:14px;padding:12px;margin-bottom:12px}
+#bld h2{margin:0 0 8px;font-size:24px;line-height:1.05}
+.sel{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.sel label{font-size:13px;font-weight:600;display:flex;flex-direction:column;gap:4px}
+.sel select{font:16px Inter,sans-serif;padding:10px;border-radius:8px;border:0;background:var(--cell);color:var(--ink);min-height:44px}
+#bld .bar{margin-top:10px}
+#berr{margin-top:8px;font-size:14px;color:var(--acc);font-weight:600}
+</style>
+<div id="bld">
+<h2>Choisis tes critères</h2>
+<div class="sel" id="sels"></div>
+<div id="berr"></div>
+<div class="bar"><button id="rnd">Compléter au hasard</button><button id="go" class="p">Lancer la grille</button></div>
+</div>
+<div class="g" id="g" aria-live="polite"></div>
+<div id="msg"></div>
+<div id="end"><h2 id="sc"></h2><p id="sct"></p></div>
+<div class="bar">
+<button id="giveup">Voir les réponses</button>
+<button id="new" class="p">Nouvelle grille</button>
+</div>
+<p class="note">Base d'environ 780 joueurs saisie à la main (clubs des 5 grands championnats, saison 2025-26, et sélections de la Coupe du monde 2026) : il peut manquer des joueurs ou des passages.</p>
+</main>
+
+<style>
+#mp{max-width:560px;margin:0 auto;padding:4px 12px 24px;display:none}
+.pn{background:var(--cell);color:var(--ink);border-radius:14px;padding:16px;margin-bottom:12px}
+.pn h2{margin:0 0 10px;font-size:28px;line-height:1.05}
+.pn p{margin:0 0 10px;color:var(--mute);font-size:14px}
+.pn input,.pn select{width:100%;font:16px Inter,sans-serif;padding:12px;border-radius:10px;border:2px solid color-mix(in srgb,var(--mute) 50%,transparent);background:transparent;color:var(--ink);margin-bottom:10px}
+.pn .row{display:flex;gap:8px}
+.pn .row>*{flex:1}
+.btn{min-height:46px;border-radius:10px;border:0;font-weight:700;padding:0 14px;background:var(--pitch);color:#fff;width:100%}
+.btn.y{background:var(--acc);color:#10210f}
+.btn.g{background:none;color:var(--mute);border:2px solid color-mix(in srgb,var(--mute) 50%,transparent)}
+.code{font-family:"Barlow Condensed",sans-serif;font-size:52px;font-weight:800;letter-spacing:.08em;line-height:1;color:var(--pitch)}
+.pls{list-style:none;padding:0;margin:10px 0;display:flex;flex-wrap:wrap;gap:6px}
+.pls li{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:color-mix(in srgb,var(--mute) 15%,transparent);font-weight:600;font-size:14px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.sb{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;padding-bottom:2px}
+.sb div{flex:none;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.28);border-radius:12px;padding:6px 10px;border:2px solid transparent}
+.sb div.me{border-color:#fff}
+.sb b{font-family:"Barlow Condensed",sans-serif;font-size:24px;line-height:1}
+.sb small{display:block;font-size:11px;opacity:.8}
+.c.mine{background:var(--pc);color:#10210f}
+.c.mine small{color:#10210f;opacity:.8;font-weight:500;font-size:11px;margin-top:3px}
+.c.pop{animation:pop .45s}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.12)}100%{transform:none}}
+.rk{list-style:none;padding:0;margin:8px 0 12px;counter-reset:r}
+.rk li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid color-mix(in srgb,var(--mute) 25%,transparent)}
+.rk li::before{counter-increment:r;content:counter(r);font-family:"Barlow Condensed",sans-serif;font-size:26px;font-weight:800;width:24px;color:var(--mute)}
+.rk li:first-child::before{color:#d4a300}
+.rk span{flex:1;font-weight:600}
+.rk em{font-style:normal;color:var(--mute);font-size:13px}
+</style>
+<section id="mp"></section>
+
+<style>
+#sh{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:9}
+#sh.on{display:flex}
+.box{background:var(--cell);color:var(--ink);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:80vh;display:flex;flex-direction:column}
+.box .t{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.box .t div{font-family:"Barlow Condensed",sans-serif;font-size:22px;font-weight:700;line-height:1.1}
+.box .t button{border:0;background:none;color:var(--mute);font-size:28px;min-width:44px;min-height:44px}
+#q{width:100%;font:16px Inter,sans-serif;padding:12px 14px;border-radius:10px;border:2px solid var(--mute);background:transparent;color:var(--ink);margin-top:8px}
+#res{list-style:none;margin:8px 0 0;padding:0;overflow-y:auto}
+#res button{width:100%;text-align:left;border:0;border-bottom:1px solid color-mix(in srgb,var(--mute) 30%,transparent);background:none;color:var(--ink);padding:12px 4px;min-height:44px}
+#res li:last-child button{border:0}
+</style>
+<div id="sh" role="dialog" aria-modal="true" aria-labelledby="st">
+<div class="box">
+<div class="t"><div id="st"></div><button id="x" aria-label="Fermer">×</button></div>
+<input id="q" type="search" placeholder="Tape un nom de joueur…" autocomplete="off" autocorrect="off" spellcheck="false">
+<ul id="res"></ul>
+</div>
+</div>
+
+<script>
+{
+const CL={ARS:['Arsenal','PL'],AVL:['Aston Villa','PL'],BOU:['Bournemouth','PL'],BRE:['Brentford','PL'],BHA:['Brighton','PL'],BUR:['Burnley','PL'],CHE:['Chelsea','PL'],CRY:['Crystal Palace','PL'],EVE:['Everton','PL'],FUL:['Fulham','PL'],LEE:['Leeds','PL'],LIV:['Liverpool','PL'],MCI:['Man City','PL'],MUN:['Man United','PL'],NEW:['Newcastle','PL'],NFO:['Nottingham Forest','PL'],SUN:['Sunderland','PL'],TOT:['Tottenham','PL'],WHU:['West Ham','PL'],WOL:['Wolves','PL'],
+PSG:['Paris SG','L1'],OM:['Marseille','L1'],ASM:['Monaco','L1'],NIC:['Nice','L1'],LIL:['Lille','L1'],OL:['Lyon','L1'],RCS:['Strasbourg','L1'],RCL:['Lens','L1'],SB29:['Brest','L1'],TFC:['Toulouse','L1'],AUX:['Auxerre','L1'],REN:['Rennes','L1'],FCN:['Nantes','L1'],ANG:['Angers','L1'],HAC:['Le Havre','L1'],FCL:['Lorient','L1'],PFC:['Paris FC','L1'],MET:['Metz','L1'],
+RMA:['Real Madrid','Liga'],FCB:['Barcelone','Liga'],ATM:['Atlético','Liga'],ATH:['Athletic','Liga'],VIL:['Villarreal','Liga'],BET:['Betis','Liga'],CEL:['Celta Vigo','Liga'],RAY:['Rayo','Liga'],OSA:['Osasuna','Liga'],MLL:['Majorque','Liga'],RSO:['Real Sociedad','Liga'],VAL:['Valence','Liga'],GET:['Getafe','Liga'],ESY:['Espanyol','Liga'],ALA:['Alavés','Liga'],GIR:['Gérone','Liga'],SEV:['Séville','Liga'],LEV:['Levante','Liga'],ELC:['Elche','Liga'],OVI:['Oviedo','Liga'],
+NAP:['Naples','Serie A'],INT:['Inter','Serie A'],ATA:['Atalanta','Serie A'],JUV:['Juventus','Serie A'],ROM:['Roma','Serie A'],FIO:['Fiorentina','Serie A'],LAZ:['Lazio','Serie A'],MIL:['Milan AC','Serie A'],BOL:['Bologne','Serie A'],COM:['Côme','Serie A'],TOR:['Torino','Serie A'],UDI:['Udinese','Serie A'],GEN:['Genoa','Serie A'],HVE:['Vérone','Serie A'],CAG:['Cagliari','Serie A'],PRM:['Parme','Serie A'],LEC:['Lecce','Serie A'],SAS:['Sassuolo','Serie A'],PIS:['Pise','Serie A'],CRE:['Cremonese','Serie A'],
+BAY:['Bayern','Bundesliga'],B04:['Leverkusen','Bundesliga'],SGE:['Francfort','Bundesliga'],BVB:['Dortmund','Bundesliga'],SCF:['Fribourg','Bundesliga'],M05:['Mayence','Bundesliga'],RBL:['Leipzig','Bundesliga'],SVW:['Werder Brême','Bundesliga'],VFB:['Stuttgart','Bundesliga'],BMG:['Gladbach','Bundesliga'],WOB:['Wolfsburg','Bundesliga'],FCA:['Augsbourg','Bundesliga'],FCU:['Union Berlin','Bundesliga'],STP:['St. Pauli','Bundesliga'],TSG:['Hoffenheim','Bundesliga'],FCH:['Heidenheim','Bundesliga'],KOE:['Cologne','Bundesliga'],HSV:['Hambourg','Bundesliga']};
+
+const NA={FRA:['France','🇫🇷'],ENG:['Angleterre','🏴󠁧󠁢󠁥󠁮󠁧󠁿'],ESP:['Espagne','🇪🇸'],GER:['Allemagne','🇩🇪'],POR:['Portugal','🇵🇹'],NED:['Pays-Bas','🇳🇱'],BEL:['Belgique','🇧🇪'],CRO:['Croatie','🇭🇷'],SUI:['Suisse','🇨🇭'],AUT:['Autriche','🇦🇹'],NOR:['Norvège','🇳🇴'],SCO:['Écosse','🏴󠁧󠁢󠁳󠁣󠁴󠁿'],SWE:['Suède','🇸🇪'],TUR:['Turquie','🇹🇷'],CZE:['Tchéquie','🇨🇿'],BIH:['Bosnie','🇧🇦'],ARG:['Argentine','🇦🇷'],BRA:['Brésil','🇧🇷'],URU:['Uruguay','🇺🇾'],COL:['Colombie','🇨🇴'],ECU:['Équateur','🇪🇨'],PAR:['Paraguay','🇵🇾'],USA:['États-Unis','🇺🇸'],MEX:['Mexique','🇲🇽'],CAN:['Canada','🇨🇦'],PAN:['Panama','🇵🇦'],CUW:['Curaçao','🇨🇼'],HAI:['Haïti','🇭🇹'],MAR:['Maroc','🇲🇦'],SEN:['Sénégal','🇸🇳'],CIV:["Côte d'Ivoire",'🇨🇮'],ALG:['Algérie','🇩🇿'],TUN:['Tunisie','🇹🇳'],EGY:['Égypte','🇪🇬'],GHA:['Ghana','🇬🇭'],CPV:['Cap-Vert','🇨🇻'],RSA:['Afrique du Sud','🇿🇦'],COD:['RD Congo','🇨🇩'],JPN:['Japon','🇯🇵'],KOR:['Corée du Sud','🇰🇷'],IRN:['Iran','🇮🇷'],AUS:['Australie','🇦🇺'],UZB:['Ouzbékistan','🇺🇿'],JOR:['Jordanie','🇯🇴'],QAT:['Qatar','🇶🇦'],KSA:['Arabie saoudite','🇸🇦'],IRQ:['Irak','🇮🇶'],NZL:['Nouvelle-Zélande','🇳🇿']};
+
+const RAW=`Kylian Mbappé|FRA|ASM PSG RMA
+Antoine Griezmann|FRA|RSO ATM FCB
+Karim Benzema|FRA|OL RMA
+Olivier Giroud|FRA|ARS CHE MIL
+Ousmane Dembélé|FRA|REN BVB FCB PSG
+N'Golo Kanté|FRA|CHE
+Paul Pogba|FRA|MUN JUV ASM
+Hugo Lloris|FRA|NIC OL TOT
+Raphaël Varane|FRA|RCL RMA MUN COM
+Presnel Kimpembe|FRA|PSG
+Theo Hernandez|FRA|ALA RMA RSO MIL
+Lucas Hernandez|FRA|ATM BAY PSG
+Benjamin Pavard|FRA|LIL VFB BAY INT OM
+Jules Koundé|FRA|SEV FCB
+Dayot Upamecano|FRA|RBL BAY
+Ibrahima Konaté|FRA|RBL LIV
+William Saliba|FRA|ARS NIC OM
+Aurélien Tchouaméni|FRA|ASM RMA
+Eduardo Camavinga|FRA|REN RMA
+Adrien Rabiot|FRA|PSG TFC JUV OM MIL
+Kingsley Coman|FRA|PSG JUV BAY
+Marcus Thuram|FRA|BMG INT
+Randal Kolo Muani|FRA|FCN SGE PSG JUV TOT
+Mike Maignan|FRA|PSG LIL MIL
+Michael Olise|FRA|CRY BAY
+Désiré Doué|FRA|REN PSG
+Bradley Barcola|FRA|OL PSG
+Ferland Mendy|FRA|OL RMA
+Blaise Matuidi|FRA|PSG JUV
+Franck Ribéry|FRA|OM BAY FIO
+Thierry Henry|FRA|ASM JUV ARS FCB
+Zinédine Zidane|FRA|JUV RMA
+Patrick Vieira|FRA|MIL ARS JUV INT
+David Trezeguet|FRA|ASM JUV
+Nicolas Anelka|FRA|PSG ARS RMA LIV MCI CHE JUV
+Samir Nasri|FRA|OM ARS MCI SEV
+Claude Makélélé|FRA|FCN OM CEL RMA CHE PSG
+Patrice Evra|FRA|ASM MUN JUV OM WHU
+Dimitri Payet|FRA|FCN LIL OM WHU
+Yohan Cabaye|FRA|LIL NEW PSG CRY
+Moussa Sissoko|FRA|TFC NEW TOT FCN
+Lucas Digne|FRA|LIL PSG ROM FCB EVE AVL
+Benjamin Mendy|FRA|OM ASM MCI FCL
+Jonathan Clauss|FRA|RCL OM NIC
+Warren Zaïre-Emery|FRA|PSG
+Youssouf Fofana|FRA|RCS ASM MIL
+Mattéo Guendouzi|FRA|FCL ARS OM LAZ
+Alexandre Lacazette|FRA|OL ARS
+Anthony Martial|FRA|OL ASM MUN SEV
+Kevin Gameiro|FRA|RCS FCL PSG SEV ATM VAL
+Wissam Ben Yedder|FRA|TFC SEV ASM
+Moussa Diaby|FRA|PSG B04 AVL
+Christopher Nkunku|FRA|PSG RBL CHE MIL
+Hugo Ekitike|FRA|PSG SGE LIV
+Jean-Philippe Mateta|FRA|M05 CRY
+Amine Gouiri|ALG|OL NIC REN OM
+Harry Kane|ENG|TOT BAY
+Jude Bellingham|ENG|BVB RMA
+Bukayo Saka|ENG|ARS
+Phil Foden|ENG|MCI
+Declan Rice|ENG|WHU ARS
+Raheem Sterling|ENG|LIV MCI CHE ARS
+Marcus Rashford|ENG|MUN AVL FCB
+Jadon Sancho|ENG|BVB MUN CHE AVL
+Trent Alexander-Arnold|ENG|LIV RMA
+Wayne Rooney|ENG|EVE MUN
+Steven Gerrard|ENG|LIV
+Frank Lampard|ENG|WHU CHE MCI
+David Beckham|ENG|MUN RMA MIL PSG
+Michael Owen|ENG|LIV RMA NEW MUN
+Gary Lineker|ENG|EVE FCB TOT
+Kyle Walker|ENG|TOT AVL MCI MIL BUR
+John Stones|ENG|EVE MCI
+Harry Maguire|ENG|MUN
+Jordan Pickford|ENG|SUN EVE
+Jack Grealish|ENG|AVL MCI EVE
+Mason Mount|ENG|CHE MUN
+Ivan Toney|ENG|NEW BRE
+Ollie Watkins|ENG|BRE AVL
+Kieran Trippier|ENG|BUR TOT ATM NEW
+Chris Smalling|ENG|FUL MUN ROM
+Fikayo Tomori|ENG|CHE MIL
+Tammy Abraham|ENG|CHE AVL ROM MIL
+Eric Dier|ENG|TOT BAY
+Cole Palmer|ENG|MCI CHE
+Conor Gallagher|ENG|CHE CRY ATM
+Eberechi Eze|ENG|CRY ARS
+Ashley Cole|ENG|ARS CHE ROM
+John Terry|ENG|CHE AVL
+Rio Ferdinand|ENG|WHU LEE MUN
+Michael Carrick|ENG|WHU TOT MUN
+Owen Hargreaves|ENG|BAY MUN MCI
+Peter Crouch|ENG|AVL LIV TOT BUR
+Jermain Defoe|ENG|WHU TOT SUN
+James Milner|ENG|LEE NEW AVL MCI LIV BHA
+Jordan Henderson|ENG|SUN LIV BRE
+Adam Lallana|ENG|LIV BHA
+Ben Chilwell|ENG|CHE CRY RCS
+Luke Shaw|ENG|MUN
+Jarrod Bowen|ENG|WHU
+Dominic Solanke|ENG|CHE LIV BOU TOT
+Dominic Calvert-Lewin|ENG|EVE LEE
+Ben White|ENG|BHA LEE ARS
+Aaron Ramsdale|ENG|BOU ARS NEW
+Pedri|ESP|FCB
+Gavi|ESP|FCB
+Lamine Yamal|ESP|FCB
+Rodri|ESP|VIL ATM MCI
+Álvaro Morata|ESP|RMA JUV CHE ATM MIL COM
+Sergio Busquets|ESP|FCB
+Xavi|ESP|FCB
+Andrés Iniesta|ESP|FCB
+Sergio Ramos|ESP|SEV RMA PSG
+Gerard Piqué|ESP|MUN FCB
+Fernando Torres|ESP|ATM LIV CHE MIL
+David Villa|ESP|VAL FCB ATM
+Cesc Fàbregas|ESP|ARS FCB CHE ASM
+David Silva|ESP|VAL CEL MCI RSO
+Juan Mata|ESP|VAL CHE MUN
+Xabi Alonso|ESP|RSO LIV RMA BAY
+Iker Casillas|ESP|RMA
+David de Gea|ESP|ATM MUN FIO
+Dani Carvajal|ESP|B04 RMA
+Jordi Alba|ESP|VAL FCB
+Koke|ESP|ATM
+Dani Olmo|ESP|RBL FCB
+Nico Williams|ESP|ATH
+Mikel Oyarzabal|ESP|RSO
+Martín Zubimendi|ESP|RSO ARS
+Mikel Merino|ESP|BVB NEW RSO ARS
+Fabián Ruiz|ESP|BET NAP PSG
+Ferran Torres|ESP|VAL MCI FCB
+Ansu Fati|ESP|FCB BHA ASM
+Marc Cucurella|ESP|FCB GET BHA CHE
+Aymeric Laporte|ESP|ATH MCI
+Unai Simón|ESP|ATH
+David Raya|ESP|BRE ARS
+Marco Asensio|ESP|MLL RMA ESY PSG AVL
+Isco|ESP|VAL RMA SEV BET
+Thiago Alcántara|ESP|FCB BAY LIV
+César Azpilicueta|ESP|OSA OM CHE ATM
+Pedro Rodríguez|ESP|FCB CHE ROM LAZ
+Jesús Navas|ESP|SEV MCI
+Marcos Llorente|ESP|RMA ALA ATM
+Robin Le Normand|ESP|RSO ATM
+Joselu|ESP|RMA TSG SGE NEW ALA ESY
+Thomas Müller|GER|BAY
+Manuel Neuer|GER|BAY
+Toni Kroos|GER|BAY B04 RMA
+Joshua Kimmich|GER|RBL BAY
+Jamal Musiala|GER|BAY
+Florian Wirtz|GER|B04 LIV
+Kai Havertz|GER|B04 CHE ARS
+İlkay Gündoğan|GER|BVB MCI FCB
+Leroy Sané|GER|MCI BAY
+Serge Gnabry|GER|ARS SVW TSG BAY
+Antonio Rüdiger|GER|VFB ROM CHE RMA
+Leon Goretzka|GER|BAY
+Marco Reus|GER|BMG BVB
+Mats Hummels|GER|BAY BVB ROM
+Mario Götze|GER|BVB BAY SGE
+Bastian Schweinsteiger|GER|BAY MUN
+Miroslav Klose|GER|SVW BAY LAZ
+Mesut Özil|GER|SVW RMA ARS
+Sami Khedira|GER|VFB RMA JUV
+Philipp Lahm|GER|VFB BAY
+Lukas Podolski|GER|KOE BAY ARS INT
+Michael Ballack|GER|B04 BAY CHE
+Timo Werner|GER|VFB RBL CHE TOT
+Marc-André ter Stegen|GER|BMG FCB
+Niclas Füllkrug|GER|SVW BVB WHU
+Nico Schlotterbeck|GER|SCF BVB
+Jonathan Tah|GER|HSV B04 BAY
+David Raum|GER|TSG RBL
+Julian Brandt|GER|B04 BVB
+Emre Can|GER|BAY B04 LIV JUV BVB
+Julian Draxler|GER|WOB PSG
+Mario Gómez|GER|VFB BAY FIO WOB
+Deniz Undav|GER|BHA VFB
+Nick Woltemade|GER|SVW VFB NEW
+Felix Nmecha|GER|MCI WOB BVB
+Cristiano Ronaldo|POR|MUN RMA JUV
+Bruno Fernandes|POR|UDI MUN
+Bernardo Silva|POR|ASM MCI
+Rúben Dias|POR|MCI
+João Cancelo|POR|VAL JUV MCI BAY FCB INT
+Rafael Leão|POR|LIL MIL
+João Félix|POR|ATM CHE FCB MIL
+Diogo Jota|POR|WOL LIV
+Vitinha|POR|WOL PSG
+Nuno Mendes|POR|PSG
+Pepe|POR|RMA
+Luís Figo|POR|FCB RMA INT
+João Moutinho|POR|ASM WOL
+Gonçalo Ramos|POR|PSG
+Rúben Neves|POR|WOL
+Pedro Neto|POR|LAZ WOL CHE
+Danilo Pereira|POR|PSG
+Renato Sanches|POR|BAY LIL PSG ROM
+Ricardo Quaresma|POR|FCB INT
+Deco|POR|FCB CHE
+Ricardo Carvalho|POR|CHE RMA ASM
+Nani|POR|MUN VAL LAZ
+André Silva|POR|MIL SEV SGE RBL RSO
+João Neves|POR|PSG
+Diogo Dalot|POR|MUN MIL
+João Palhinha|POR|FUL BAY TOT
+Virgil van Dijk|NED|LIV
+Frenkie de Jong|NED|FCB
+Cody Gakpo|NED|LIV
+Memphis Depay|NED|MUN OL FCB ATM
+Robin van Persie|NED|ARS MUN
+Arjen Robben|NED|CHE RMA BAY
+Wesley Sneijder|NED|RMA INT
+Matthijs de Ligt|NED|JUV BAY MUN
+Georginio Wijnaldum|NED|NEW LIV PSG ROM
+Edwin van der Sar|NED|JUV FUL MUN
+Clarence Seedorf|NED|RMA INT MIL
+Patrick Kluivert|NED|MIL FCB NEW
+Ruud van Nistelrooy|NED|MUN RMA HSV
+Denzel Dumfries|NED|INT
+Stefan de Vrij|NED|LAZ INT
+Nathan Aké|NED|CHE BOU MCI
+Xavi Simons|NED|PSG RBL TOT
+Tijjani Reijnders|NED|MIL MCI
+Teun Koopmeiners|NED|ATA JUV
+Wout Weghorst|NED|WOB BUR MUN TSG
+Donny van de Beek|NED|MUN EVE SGE GIR
+Jurriën Timber|NED|ARS
+Ryan Gravenberch|NED|BAY LIV
+Donyell Malen|NED|BVB AVL
+Justin Kluivert|NED|ROM RBL NIC VAL BOU
+Joshua Zirkzee|NED|BAY BOL MUN
+Edgar Davids|NED|MIL JUV FCB INT TOT
+Dennis Bergkamp|NED|INT ARS
+Rafael van der Vaart|NED|HSV RMA TOT
+Kevin De Bruyne|BEL|CHE SVW WOB MCI NAP
+Eden Hazard|BEL|LIL CHE RMA
+Romelu Lukaku|BEL|CHE EVE MUN INT ROM NAP
+Thibaut Courtois|BEL|ATM CHE RMA
+Vincent Kompany|BEL|HSV MCI
+Axel Witsel|BEL|BVB ATM
+Dries Mertens|BEL|NAP
+Yannick Carrasco|BEL|ASM ATM
+Youri Tielemans|BEL|ASM AVL
+Jérémy Doku|BEL|REN MCI
+Loïs Openda|BEL|RCL RBL JUV
+Leandro Trossard|BEL|BHA ARS
+Charles De Ketelaere|BEL|MIL ATA
+Amadou Onana|BEL|HSV LIL EVE AVL
+Jan Vertonghen|BEL|TOT
+Toby Alderweireld|BEL|ATM TOT
+Marouane Fellaini|BEL|EVE MUN
+Michy Batshuayi|BEL|OM CHE BVB CRY
+Divock Origi|BEL|LIL LIV WOB MIL NFO
+Adnan Januzaj|BEL|MUN BVB SUN RSO SEV
+Timothy Castagne|BEL|ATA FUL
+Dodi Lukebakio|BEL|SEV
+Luka Modrić|CRO|TOT RMA MIL
+Ivan Rakitić|CRO|SEV FCB
+Ivan Perišić|CRO|BVB WOB INT BAY TOT
+Mario Mandžukić|CRO|WOB BAY ATM JUV MIL
+Mateo Kovačić|CRO|INT RMA CHE MCI
+Marcelo Brozović|CRO|INT
+Joško Gvardiol|CRO|RBL MCI
+Andrej Kramarić|CRO|TSG
+Ante Rebić|CRO|FIO RBL SGE MIL
+Dejan Lovren|CRO|OL LIV
+Davor Šuker|CRO|SEV RMA ARS WHU
+Nikola Kalinić|CRO|FIO MIL ATM HVE
+Mario Pašalić|CRO|MIL ATA
+Granit Xhaka|SUI|BMG ARS B04 SUN
+Xherdan Shaqiri|SUI|BAY INT LIV OL
+Yann Sommer|SUI|BMG BAY INT
+Manuel Akanji|SUI|BVB MCI INT
+Breel Embolo|SUI|BMG ASM REN
+Nico Elvedi|SUI|BMG
+Remo Freuler|SUI|ATA BOL
+Denis Zakaria|SUI|BMG JUV CHE ASM
+Gregor Kobel|SUI|TSG FCA VFB BVB
+Ricardo Rodríguez|SUI|WOB MIL TOR BET
+Valon Behrami|SUI|LAZ WHU NAP UDI
+Dan Ndoye|SUI|BOL NFO
+Ruben Vargas|SUI|FCA SEV
+Noah Okafor|SUI|MIL NAP LEE
+Gökhan Inler|SUI|UDI NAP
+David Alaba|AUT|BAY RMA
+Marko Arnautović|AUT|INT SVW WHU BOL
+Marcel Sabitzer|AUT|RBL BAY MUN BVB
+Konrad Laimer|AUT|RBL BAY
+Christoph Baumgartner|AUT|TSG RBL
+Xaver Schlager|AUT|WOB RBL
+Stefan Posch|AUT|TSG BOL COM
+Michael Gregoritsch|AUT|HSV FCA SCF
+Nicolas Seiwald|AUT|RBL
+Philipp Lienhart|AUT|SCF
+Kevin Danso|AUT|FCA RCL TOT
+Aleksandar Dragović|AUT|B04
+Erling Haaland|NOR|BVB MCI
+Martin Ødegaard|NOR|RMA RSO ARS
+Alexander Sørloth|NOR|CRY RBL RSO VIL ATM
+Antonio Nusa|NOR|RBL
+Oscar Bobb|NOR|MCI
+Sander Berge|NOR|FUL
+Kristoffer Ajer|NOR|BRE
+Ole Gunnar Solskjær|NOR|MUN
+John Arne Riise|NOR|ASM LIV ROM FUL
+Julian Ryerson|NOR|FCU BVB
+Jørgen Strand Larsen|NOR|CEL WOL
+Andrew Robertson|SCO|LIV
+Scott McTominay|SCO|MUN NAP
+John McGinn|SCO|AVL
+Kieran Tierney|SCO|ARS RSO
+Billy Gilmour|SCO|CHE BHA NAP
+Lewis Ferguson|SCO|BOL
+Che Adams|SCO|TOR
+Darren Fletcher|SCO|MUN
+Zlatan Ibrahimović|SWE|JUV INT FCB MIL PSG MUN
+Alexander Isak|SWE|BVB RSO NEW LIV
+Viktor Gyökeres|SWE|BHA ARS
+Dejan Kulusevski|SWE|ATA PRM JUV TOT
+Emil Forsberg|SWE|RBL
+Victor Lindelöf|SWE|MUN AVL
+Henrik Larsson|SWE|FCB MUN
+Freddie Ljungberg|SWE|ARS WHU
+Anthony Elanga|SWE|MUN NFO NEW
+Isak Hien|SWE|HVE ATA
+Hakan Çalhanoğlu|TUR|HSV B04 MIL INT
+Arda Güler|TUR|RMA
+Kenan Yıldız|TUR|JUV
+Çağlar Söyüncü|TUR|SCF ATM
+Merih Demiral|TUR|JUV SAS ATA
+Ozan Kabak|TUR|VFB LIV TSG
+Cengiz Ünder|TUR|ROM OM
+Ferdi Kadıoğlu|TUR|BHA
+Hakan Şükür|TUR|INT TOR PRM
+Nihat Kahveci|TUR|RSO VIL
+Arda Turan|TUR|ATM FCB
+Patrik Schick|CZE|ROM RBL B04
+Tomáš Souček|CZE|WHU
+Vladimír Coufal|CZE|WHU TSG
+Petr Čech|CZE|REN CHE ARS
+Pavel Nedvěd|CZE|LAZ JUV
+Tomáš Rosický|CZE|BVB ARS
+Milan Baroš|CZE|LIV AVL OL
+Adam Hložek|CZE|B04 TSG
+Edin Džeko|BIH|WOB MCI ROM INT FIO
+Miralem Pjanić|BIH|MET OL ROM JUV FCB
+Sead Kolašinac|BIH|ARS OM ATA
+Ermedin Demirović|BIH|SCF FCA VFB
+Asmir Begović|BIH|CHE BOU EVE MIL
+Hasan Salihamidžić|BIH|HSV BAY JUV
+Benjamin Tahirović|BIH|ROM
+Lionel Messi|ARG|FCB PSG
+Ángel Di María|ARG|RMA MUN PSG JUV
+Sergio Agüero|ARG|ATM MCI FCB
+Lautaro Martínez|ARG|INT
+Julián Álvarez|ARG|MCI ATM
+Alexis Mac Allister|ARG|BHA LIV
+Enzo Fernández|ARG|CHE
+Rodrigo De Paul|ARG|VAL UDI ATM
+Paulo Dybala|ARG|JUV ROM
+Gonzalo Higuaín|ARG|RMA NAP JUV MIL CHE
+Carlos Tevez|ARG|WHU MUN MCI JUV
+Cristian Romero|ARG|GEN JUV ATA TOT
+Nicolás Otamendi|ARG|VAL MCI
+Emiliano Martínez|ARG|ARS GET AVL
+Javier Mascherano|ARG|WHU LIV FCB
+Javier Zanetti|ARG|INT
+Gabriel Batistuta|ARG|FIO ROM INT
+Hernán Crespo|ARG|PRM LAZ INT CHE MIL GEN
+Javier Pastore|ARG|PSG ROM
+Mauro Icardi|ARG|INT PSG
+Lisandro Martínez|ARG|MUN
+Alejandro Garnacho|ARG|MUN CHE
+Leandro Paredes|ARG|ROM PSG JUV
+Ángel Correa|ARG|ATM
+Joaquín Correa|ARG|SEV LAZ INT OM
+Giovani Lo Celso|ARG|PSG BET TOT VIL
+Nahuel Molina|ARG|UDI ATM
+Nicolás Tagliafico|ARG|OL
+Marcos Acuña|ARG|SEV
+Erik Lamela|ARG|ROM TOT SEV
+Esteban Cambiasso|ARG|RMA INT
+Juan Román Riquelme|ARG|FCB VIL
+Pablo Aimar|ARG|VAL
+Giuliano Simeone|ARG|ATM ALA
+Giovanni Simeone|ARG|GEN FIO CAG HVE NAP
+Nico Paz|ARG|RMA COM
+Matías Soulé|ARG|JUV ROM
+Taty Castellanos|ARG|GIR LAZ
+Leonardo Balerdi|ARG|BVB OM
+Javier Saviola|ARG|FCB ASM SEV RMA
+Neymar|BRA|FCB PSG
+Vinícius Júnior|BRA|RMA
+Rodrygo|BRA|RMA
+Ronaldinho|BRA|PSG FCB MIL
+Ronaldo Nazário|BRA|FCB INT RMA MIL
+Kaká|BRA|MIL RMA
+Casemiro|BRA|RMA MUN
+Marquinhos|BRA|ROM PSG
+Thiago Silva|BRA|MIL PSG CHE
+Alisson Becker|BRA|ROM LIV
+Ederson|BRA|MCI
+Raphinha|BRA|REN LEE FCB
+Richarlison|BRA|EVE TOT
+Roberto Firmino|BRA|TSG LIV
+Philippe Coutinho|BRA|INT ESY LIV FCB BAY AVL
+Fabinho|BRA|RMA ASM LIV
+Dani Alves|BRA|SEV FCB JUV PSG
+Marcelo|BRA|RMA
+Éder Militão|BRA|RMA
+Gabriel Martinelli|BRA|ARS
+Gabriel Magalhães|BRA|LIL ARS
+Gabriel Jesus|BRA|MCI ARS
+Lucas Paquetá|BRA|MIL OL WHU
+Bruno Guimarães|BRA|OL NEW
+Antony|BRA|MUN BET
+Endrick|BRA|RMA
+Savinho|BRA|GIR MCI
+Danilo|BRA|RMA MCI JUV
+Fred|BRA|MUN
+Willian|BRA|CHE ARS FUL
+Oscar|BRA|CHE
+Douglas Costa|BRA|BAY JUV
+Roberto Carlos|BRA|INT RMA
+Cafu|BRA|ROM MIL
+Adriano|BRA|INT FIO PRM ROM
+Rivaldo|BRA|FCB MIL
+Robinho|BRA|RMA MCI MIL
+Joelinton|BRA|TSG NEW
+João Pedro|BRA|BHA CHE
+Gleison Bremer|BRA|TOR JUV
+Matheus Cunha|BRA|RBL ATM WOL MUN
+Estêvão|BRA|CHE
+Luiz Gustavo|BRA|TSG BAY WOB OM
+Felipe Anderson|BRA|LAZ WHU JUV
+Allan|BRA|UDI NAP EVE
+Luis Suárez|URU|LIV FCB ATM
+Edinson Cavani|URU|NAP PSG MUN VAL
+Federico Valverde|URU|RMA
+Ronald Araújo|URU|FCB
+Rodrigo Bentancur|URU|JUV TOT
+Darwin Núñez|URU|LIV
+Diego Godín|URU|VIL ATM INT CAG
+José María Giménez|URU|ATM
+Diego Forlán|URU|MUN VIL ATM INT
+Lucas Torreira|URU|ARS ATM FIO
+Manuel Ugarte|URU|PSG MUN
+Matías Vecino|URU|FIO INT LAZ
+Cristhian Stuani|URU|ESY GIR
+Fernando Muslera|URU|LAZ
+Mathías Olivera|URU|GET NAP
+James Rodríguez|COL|ASM RMA BAY EVE RAY
+Radamel Falcao|COL|ATM ASM MUN CHE RAY
+Luis Díaz|COL|LIV BAY
+Juan Cuadrado|COL|UDI FIO CHE JUV INT
+David Ospina|COL|NIC ARS NAP
+Yerry Mina|COL|FCB EVE FIO CAG
+Jefferson Lerma|COL|BOU CRY
+Luis Muriel|COL|UDI SEV FIO ATA
+Duván Zapata|COL|NAP UDI ATA TOR
+Dávinson Sánchez|COL|TOT
+Carlos Bacca|COL|SEV MIL VIL
+Jhon Arias|COL|WOL
+Jhon Lucumí|COL|BOL
+Jhon Durán|COL|AVL
+Rafael Santos Borré|COL|SGE SVW
+Moisés Caicedo|ECU|BHA CHE
+Piero Hincapié|ECU|B04 ARS
+Pervis Estupiñán|ECU|VIL BHA MIL
+Enner Valencia|ECU|WHU EVE
+Antonio Valencia|ECU|MUN
+Willian Pacho|ECU|PSG
+Jeremy Sarmiento|ECU|BHA
+Miguel Almirón|PAR|NEW
+Julio Enciso|PAR|BHA RCS
+Diego Gómez|PAR|BHA
+Roque Santa Cruz|PAR|BAY MCI
+Fabián Balbuena|PAR|WHU
+Omar Alderete|PAR|VAL GET SUN
+Christian Pulisic|USA|BVB CHE MIL
+Weston McKennie|USA|JUV LEE
+Tyler Adams|USA|RBL LEE BOU
+Timothy Weah|USA|PSG LIL JUV OM
+Giovanni Reyna|USA|BVB NFO BMG
+Sergiño Dest|USA|FCB MIL
+Antonee Robinson|USA|FUL
+Matt Turner|USA|ARS NFO CRY
+Yunus Musah|USA|VAL MIL
+Folarin Balogun|USA|ARS ASM
+Clint Dempsey|USA|FUL TOT
+Landon Donovan|USA|B04 BAY EVE
+Michael Bradley|USA|BMG ROM
+Tim Howard|USA|MUN EVE
+John Brooks|USA|WOB TSG
+Ricardo Pepi|USA|FCA
+Javier Hernández|MEX|MUN RMA WHU SEV
+Raúl Jiménez|MEX|ATM WOL FUL
+Hirving Lozano|MEX|NAP
+Rafael Márquez|MEX|ASM FCB
+Carlos Vela|MEX|ARS OSA RSO
+Andrés Guardado|MEX|BET VAL
+Héctor Herrera|MEX|ATM
+Edson Álvarez|MEX|WHU
+Jesús Corona|MEX|SEV
+Santiago Giménez|MEX|MIL
+Héctor Moreno|MEX|RSO ROM ESY
+Giovani dos Santos|MEX|FCB TOT MLL VIL
+Alphonso Davies|CAN|BAY
+Jonathan David|CAN|LIL JUV
+Tajon Buchanan|CAN|INT VIL
+Cyle Larin|CAN|MLL
+Ismaël Koné|CAN|OM SAS
+Richie Laryea|CAN|NFO
+Achraf Hakimi|MAR|RMA BVB INT PSG
+Hakim Ziyech|MAR|CHE
+Sofyan Amrabat|MAR|HVE FIO MUN
+Youssef En-Nesyri|MAR|SEV
+Noussair Mazraoui|MAR|BAY MUN
+Nayef Aguerd|MAR|REN WHU RSO OM
+Yassine Bounou|MAR|GIR SEV
+Azzedine Ounahi|MAR|ANG OM GIR
+Sofiane Boufal|MAR|LIL CEL ANG
+Medhi Benatia|MAR|UDI ROM BAY JUV
+Brahim Díaz|MAR|MCI RMA MIL
+Abde Ezzalzouli|MAR|FCB OSA BET
+Marouane Chamakh|MAR|ARS WHU CRY
+Romain Saïss|MAR|WOL
+Sadio Mané|SEN|MET LIV BAY
+Kalidou Koulibaly|SEN|NAP CHE
+Édouard Mendy|SEN|REN CHE
+Idrissa Gueye|SEN|LIL AVL EVE PSG
+Ismaïla Sarr|SEN|REN OM CRY
+Nicolas Jackson|SEN|VIL CHE BAY
+Abdou Diallo|SEN|M05 BVB PSG
+Cheikhou Kouyaté|SEN|WHU CRY NFO
+El Hadji Diouf|SEN|RCL LIV SUN
+Mbaye Niang|SEN|MIL GEN TOR REN
+Iliman Ndiaye|SEN|OM EVE
+Pape Matar Sarr|SEN|MET TOT
+Pape Gueye|SEN|OM VIL
+Habib Diallo|SEN|MET RCS
+Keita Baldé|SEN|LAZ INT ASM CAG
+Assane Diao|SEN|BET COM
+Didier Drogba|CIV|OM CHE
+Yaya Touré|CIV|ASM FCB MCI
+Franck Kessié|CIV|ATA MIL FCB
+Nicolas Pépé|CIV|LIL ARS NIC VIL
+Sébastien Haller|CIV|WHU BVB
+Wilfried Zaha|CIV|MUN CRY
+Eric Bailly|CIV|VIL MUN OM
+Serge Aurier|CIV|TFC PSG TOT VIL NFO
+Salomon Kalou|CIV|CHE LIL
+Gervinho|CIV|LIL ARS ROM PRM
+Kolo Touré|CIV|ARS MCI LIV
+Evan Ndicka|CIV|SGE ROM
+Odilon Kossounou|CIV|B04 ATA
+Simon Adingra|CIV|BHA SUN
+Max Gradel|CIV|TFC
+Jean Michaël Seri|CIV|NIC FUL
+Maxwel Cornet|CIV|OL WHU
+Ibrahim Sangaré|CIV|TFC NFO
+Seko Fofana|CIV|UDI RCL REN
+Amad Diallo|CIV|MUN ATA SUN
+Riyad Mahrez|ALG|MCI
+Ismaël Bennacer|ALG|MIL OM
+Rayan Aït-Nouri|ALG|WOL MCI
+Ramy Bensebaini|ALG|REN BMG BVB
+Youcef Atal|ALG|NIC
+Islam Slimani|ALG|NEW ASM OL
+Sofiane Feghouli|ALG|VAL WHU
+Yacine Brahimi|ALG|REN
+Faouzi Ghoulam|ALG|NAP
+Aïssa Mandi|ALG|BET VIL
+Mohamed Amoura|ALG|WOB
+Farès Chaïbi|ALG|TFC SGE
+Wahbi Khazri|TUN|SUN REN
+Ellyes Skhiri|TUN|KOE SGE
+Hannibal Mejbri|TUN|MUN BUR
+Mohamed Salah|EGY|CHE FIO ROM LIV
+Mohamed Elneny|EGY|ARS
+Omar Marmoush|EGY|WOB SGE MCI
+Trézéguet|EGY|AVL
+Thomas Partey|GHA|ATM ARS VIL
+Mohammed Kudus|GHA|WHU TOT
+Antoine Semenyo|GHA|BOU
+Iñaki Williams|GHA|ATH
+Michael Essien|GHA|OL CHE RMA MIL
+Sulley Muntari|GHA|INT MIL SUN
+André Ayew|GHA|OM WHU HAC
+Jordan Ayew|GHA|OM AVL CRY FCL
+Kevin-Prince Boateng|GHA|TOT MIL SAS FCB FIO
+Mohammed Salisu|GHA|ASM
+Logan Costa|CPV|TFC VIL
+Percy Tau|RSA|BHA
+Lyle Foster|RSA|BUR
+Yoane Wissa|COD|BRE NEW
+Cédric Bakambu|COD|VIL BET
+Chancel Mbemba|COD|OM
+Gaël Kakuta|COD|CHE RCL
+Aaron Wan-Bissaka|COD|CRY MUN WHU
+Axel Tuanzebe|COD|MUN AVL NAP BUR
+Yannick Bolasie|COD|CRY EVE
+Takefusa Kubo|JPN|RMA MLL VIL GET RSO
+Daichi Kamada|JPN|SGE LAZ CRY
+Wataru Endō|JPN|VFB LIV
+Takehiro Tomiyasu|JPN|BOL ARS
+Shinji Kagawa|JPN|BVB MUN
+Takumi Minamino|JPN|LIV ASM
+Kaoru Mitoma|JPN|BHA
+Ko Itakura|JPN|BMG
+Son Heung-min|KOR|HSV B04 TOT
+Kim Min-jae|KOR|NAP BAY
+Lee Kang-in|KOR|VAL MLL PSG
+Hwang Hee-chan|KOR|RBL WOL
+Park Ji-sung|KOR|MUN
+Lee Jae-sung|KOR|M05
+Mehdi Taremi|IRN|INT
+Sardar Azmoun|IRN|B04 ROM
+Mathew Ryan|AUS|BHA ARS RSO VAL RCL ROM
+Tim Cahill|AUS|EVE
+Harry Kewell|AUS|LEE LIV
+Aaron Mooy|AUS|BHA
+Mark Schwarzer|AUS|FUL CHE
+Abdukodir Khusanov|UZB|RCL MCI
+Musa Al-Taamari|JOR|REN
+Chris Wood|NZL|BUR NEW LEE NFO
+Leandro Bacuna|CUW|AVL
+Gianluigi Buffon|ITA|PRM JUV PSG
+Andrea Pirlo|ITA|INT MIL JUV
+Giorgio Chiellini|ITA|FIO JUV
+Leonardo Bonucci|ITA|INT JUV MIL
+Gianluigi Donnarumma|ITA|MIL PSG MCI
+Nicolò Barella|ITA|CAG INT
+Jorginho|ITA|HVE NAP CHE ARS
+Marco Verratti|ITA|PSG
+Federico Chiesa|ITA|FIO JUV LIV
+Ciro Immobile|ITA|JUV GEN TOR BVB SEV LAZ
+Lorenzo Insigne|ITA|NAP
+Mario Balotelli|ITA|INT MCI MIL LIV NIC OM GEN
+Francesco Totti|ITA|ROM
+Alessandro Del Piero|ITA|JUV
+Fabio Cannavaro|ITA|NAP PRM INT JUV RMA
+Alessandro Nesta|ITA|LAZ MIL
+Paolo Maldini|ITA|MIL
+Sandro Tonali|ITA|MIL NEW
+Manuel Locatelli|ITA|MIL SAS JUV
+Alessandro Bastoni|ITA|ATA PRM INT
+Riccardo Calafiori|ITA|ROM BOL ARS
+Mateo Retegui|ITA|GEN ATA
+Moise Kean|ITA|JUV EVE PSG FIO
+Gianluca Scamacca|ITA|SAS GEN WHU ATA
+Nicolò Zaniolo|ITA|ROM AVL FIO ATA
+Leonardo Spinazzola|ITA|ATA JUV ROM NAP
+Alessandro Florenzi|ITA|ROM VAL PSG MIL
+Stephan El Shaarawy|ITA|GEN MIL ASM ROM
+Luca Toni|ITA|FIO BAY ROM JUV GEN HVE
+Gennaro Gattuso|ITA|MIL
+Filippo Inzaghi|ITA|PRM ATA JUV MIL
+Christian Vieri|ITA|JUV ATM LAZ INT MIL ATA FIO ASM
+Giovanni Di Lorenzo|ITA|NAP
+Davide Frattesi|ITA|SAS INT
+Giacomo Raspadori|ITA|SAS NAP ATM
+Matteo Politano|ITA|ROM SAS INT NAP
+Matteo Darmian|ITA|MIL TOR MUN PRM INT
+Davide Zappacosta|ITA|ATA TOR CHE ROM GEN
+Emerson Palmieri|ITA|ROM CHE OL WHU
+Francesco Acerbi|ITA|MIL GEN SAS LAZ INT
+Wilfried Gnonto|ITA|LEE
+Destiny Udogie|ITA|HVE UDI TOT
+Guglielmo Vicario|ITA|CAG TOT
+Federico Dimarco|ITA|INT HVE
+Lorenzo Pellegrini|ITA|ROM SAS
+Robert Lewandowski|POL|BVB BAY FCB
+Wojciech Szczęsny|POL|ARS ROM JUV FCB
+Piotr Zieliński|POL|UDI NAP INT
+Arkadiusz Milik|POL|NAP OM JUV
+Victor Osimhen|NGA|WOB LIL NAP
+Ademola Lookman|NGA|EVE RBL FUL ATA
+Alex Iwobi|NGA|ARS EVE FUL
+Khvicha Kvaratskhelia|GEO|NAP PSG
+Aleksandar Mitrović|SRB|NEW FUL
+Dušan Vlahović|SRB|FIO JUV
+Sergej Milinković-Savić|SRB|LAZ
+Filip Kostić|SRB|HSV SGE JUV
+Nemanja Matić|SRB|CHE MUN ROM REN
+Nemanja Vidić|SRB|MUN INT
+Branislav Ivanović|SRB|CHE
+Rasmus Højlund|DEN|ATA MUN NAP
+Christian Eriksen|DEN|TOT INT MUN
+Peter Schmeichel|DEN|MUN AVL MCI
+Pierre-Emile Højbjerg|DEN|BAY TOT OM
+Simon Kjær|DEN|LIL ROM SEV ATA MIL
+Gareth Bale|WAL|TOT RMA
+Aaron Ramsey|WAL|ARS JUV NIC
+Pierre-Emerick Aubameyang|GAB|ASM BVB ARS FCB CHE OM
+Samuel Eto'o|CMR|RMA MLL FCB INT CHE EVE
+André Onana|CMR|INT MUN
+Henrikh Mkhitaryan|ARM|BVB MUN ARS ROM INT
+Marek Hamšík|SVK|NAP
+Milan Škriniar|SVK|INT PSG
+Stanislav Lobotka|SVK|CEL NAP
+Alexis Sánchez|CHI|UDI FCB ARS MUN INT OM
+Arturo Vidal|CHI|B04 JUV BAY FCB INT
+Claudio Bravo|CHI|RSO FCB MCI BET
+Andriy Shevchenko|UKR|MIL CHE
+Oleksandr Zinchenko|UKR|MCI ARS NFO
+Mykhailo Mudryk|UKR|CHE
+Artem Dovbyk|UKR|GIR ROM
+Andriy Lunin|UKR|RMA
+Vitaliy Mykolenko|UKR|EVE
+Laurent Blanc|FRA|NAP AUX FCB INT OM MUN
+Emmanuel Petit|FRA|ASM ARS FCB CHE
+Marcel Desailly|FRA|FCN OM MIL CHE
+Didier Deschamps|FRA|FCN OM JUV CHE VAL
+Lilian Thuram|FRA|ASM PRM JUV FCB
+William Gallas|FRA|OM CHE ARS TOT
+Bacary Sagna|FRA|AUX ARS MCI
+Gaël Clichy|FRA|ARS MCI
+Ludovic Giuly|FRA|OL ASM FCB ROM PSG
+Éric Cantona|FRA|AUX OM LEE MUN
+Jean-Pierre Papin|FRA|OM MIL BAY
+Robert Pirès|FRA|MET OM ARS VIL AVL
+Éric Abidal|FRA|ASM LIL OL FCB
+Willy Sagnol|FRA|ASM BAY
+David Ginola|FRA|PSG NEW TOT AVL EVE
+Florent Malouda|FRA|OL CHE
+Philippe Mexès|FRA|AUX ROM MIL
+Hatem Ben Arfa|FRA|OL OM NEW NIC PSG REN LIL
+Mathieu Valbuena|FRA|OM OL
+André-Pierre Gignac|FRA|FCL TFC OM
+Laurent Koscielny|FRA|FCL ARS
+Mamadou Sakho|FRA|PSG LIV CRY
+Layvin Kurzawa|FRA|ASM PSG FUL
+Corentin Tolisso|FRA|OL BAY
+Florian Thauvin|FRA|OM NEW UDI RCL
+Nabil Fekir|FRA|OL BET
+Thomas Lemar|FRA|ASM ATM
+Alphonse Areola|FRA|PSG VIL RMA FUL WHU
+Lassana Diarra|FRA|CHE ARS RMA OM PSG
+Samuel Umtiti|FRA|OL FCB LIL
+Clément Lenglet|FRA|SEV FCB TOT AVL ATM
+Kurt Zouma|FRA|CHE WHU EVE
+Tiémoué Bakayoko|FRA|REN ASM CHE MIL
+Steven Nzonzi|FRA|SEV ROM REN
+Youri Djorkaeff|FRA|ASM PSG INT
+Bixente Lizarazu|FRA|ATH BAY OM
+Frank Leboeuf|FRA|RCS CHE OM
+Fabien Barthez|FRA|TFC ASM OM MUN FCN
+Ashley Young|ENG|AVL MUN INT EVE
+Daniel Sturridge|ENG|MCI CHE LIV
+Theo Walcott|ENG|ARS EVE
+Joe Cole|ENG|WHU CHE LIV AVL
+Sol Campbell|ENG|TOT ARS
+Paul Scholes|ENG|MUN
+Fernando Llorente|ESP|ATH JUV TOT NAP
+Pepe Reina|ESP|FCB VIL LIV NAP BAY MIL LAZ
+Álvaro Arbeloa|ESP|RMA LIV WHU
+Diego Costa|ESP|ATM CEL RAY CHE WOL
+Fernando Morientes|ESP|RMA ASM LIV VAL OM
+André Schürrle|GER|M05 B04 CHE WOB BVB FUL
+Per Mertesacker|GER|SVW ARS
+Rui Costa|POR|FIO MIL
+Marc Overmars|NED|ARS FCB
+Christian Benteke|BEL|AVL LIV CRY
+Mousa Dembélé|BEL|FUL TOT
+Juan Sebastián Verón|ARG|LAZ PRM MUN CHE INT
+Diego Simeone|ARG|SEV ATM INT LAZ
+Gabriel Heinze|ARG|PSG MUN RMA OM ROM
+Ezequiel Lavezzi|ARG|NAP PSG
+Lucas Moura|BRA|PSG TOT
+David Luiz|BRA|CHE PSG ARS
+Maxwell|BRA|INT FCB PSG
+Lúcio|BRA|B04 BAY INT JUV
+Juan Jesus|BRA|INT ROM NAP
+Miranda|BRA|ATM INT
+Filipe Luís|BRA|ATM CHE
+Ramires|BRA|CHE
+Fernandinho|BRA|MCI
+Anderson|BRA|MUN FIO
+Rafael da Silva|BRA|MUN OL
+Alex Sandro|BRA|JUV
+Arthur Melo|BRA|FCB JUV LIV FIO
+Thiago Motta|ITA|FCB ATM GEN INT PSG`;
+
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[øØ]/g,'o').replace(/ı/g,'i').replace(/[łŁ]/g,'l').toLowerCase();
+const P=RAW.trim().split('\n').map(l=>{const [n,t,c]=l.split('|');return {n,t,c:c.trim().split(/\s+/),k:norm(n)}});
+const IX={};
+const add=(k,i)=>(IX[k]||(IX[k]=new Set())).add(i);
+P.forEach((p,i)=>{add(p.t,i);p.c.forEach(c=>add(c,i))});
+const sz=k=>IX[k]?IX[k].size:0;
+const isN=k=>k in NA;
+
+const FC=['RMA','FCB','ATM','MUN','MCI','LIV','ARS','CHE','TOT','JUV','INT','MIL','NAP','ROM','PSG','BAY','BVB','OM','OL','ASM','B04'];
+const FN=['FRA','ENG','ESP','GER','POR','NED','BEL','BRA','ARG','URU','CRO'];
+const MC=FC.concat(['NEW','AVL','EVE','WHU','SEV','VAL','VIL','RSO','ATH','BET','LIL','NIC','REN','RCL','ATA','FIO','LAZ','RBL','VFB','SGE','WOB','BMG','BHA','CRY','SVW','WOL','FUL','HSV','UDI','TOR','GEN']);
+const MN=FN.concat(['SUI','AUT','NOR','SCO','SWE','TUR','CZE','COL','MEX','USA','MAR','SEN','CIV','ALG','JPN','KOR','BIH','ECU','GHA','EGY']);
+const AC=Object.keys(CL).filter(k=>sz(k)>=3), AN=Object.keys(NA).filter(k=>sz(k)>=1);
+const easy=new Set(FC.concat(FN));
+const UC=FC.concat(['NEW','AVL','EVE','WHU','SEV','VAL','VIL','ATH','BET','LAZ','FIO','ATA','RBL','LIL','NIC','RSO']);
+const UN=FN.concat(['MAR','SEN','COL','SUI']);
+const CFG={u:{C:UC,N:UN,min:2,maxN:2,hard:0,maxHard:2},f:{C:FC,N:FN,min:3,maxN:1,hard:0},m:{C:MC,N:MN,min:2,maxN:2,hard:2},d:{C:AC,N:AN,min:1,maxN:2,hard:4}};
+
+const pick=(a,n,ex)=>{const b=a.filter(x=>!ex.includes(x));for(let i=b.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[b[i],b[j]]=[b[j],b[i]]}return b.slice(0,n)};
+const both=(a,b)=>{const r=[];IX[a].forEach(i=>{if(IX[b].has(i))r.push(i)});return r};
+
+function gen(lv){
+const c=CFG[lv];
+for(let t=0;t<4000;t++){
+let rows,forced=[];
+if(c.maxHard!==undefined&&Math.random()<.55){
+forced=pick(c.N,Math.random()<.35?2:1,[]);
+const ok=c.C.filter(k=>forced.every(n=>both(k,n).length>=c.min));
+if(ok.length<3)continue;rows=pick(ok,3,[]);
+}else rows=pick(c.C,3,[]);
+const fit=k=>rows.every(r=>both(r,k).length>=c.min);
+const nN=forced.length?forced.length:(c.maxHard!==undefined?0:Math.random()*(c.maxN+1)|0);
+const cn=forced.length?forced:pick(c.N,99,[]).filter(fit).slice(0,nN);
+const cc=pick(c.C,99,rows).filter(fit).slice(0,3-cn.length);
+const cols=cn.concat(cc);
+if(cols.length<3)continue;
+cols.sort(()=>Math.random()-.5);
+const all=rows.concat(cols);
+const nh=all.filter(k=>!easy.has(k)).length;if(nh<c.hard||(c.maxHard!==undefined&&nh>c.maxHard))continue;
+const sols=[];let ok=true;
+for(const r of rows){for(const k of cols){const s=both(r,k);if(s.length<c.min){ok=false;break}sols.push(s)}if(!ok)break}
+if(!ok)continue;
+if(Math.random()<.5&&nN===0)return {rows:cols,cols:rows,sols:transp(sols)};
+return {rows,cols,sols};
+}
+return null;
+}
+function transp(s){const o=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++)o.push(s[j*3+i]);return o}
+
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const lab=k=>isN(k)?`<i>${NA[k][1]}</i><b>${esc(NA[k][0])}</b>`:`<b>${esc(CL[k][0])}</b><small>${CL[k][1]}</small>`;
+const nm=k=>isN(k)?NA[k][0]:CL[k][0];
+
+let lv='u',G,ans,tries,used,cur,done,shown;
+const $=id=>document.getElementById(id);
+
+const LG=['PL','L1','Liga','Serie A','Bundesliga'];
+const LGN={PL:'Premier League',L1:'Ligue 1',Liga:'Liga','Serie A':'Serie A',Bundesliga:'Bundesliga'};
+const byName=(a,b)=>nm(a).localeCompare(nm(b),'fr');
+const OPTS='<option value="">— choisir —</option>'+LG.map(l=>`<optgroup label="${LGN[l]}">`+Object.keys(CL).filter(k=>CL[k][1]===l).sort(byName).map(k=>`<option value="${k}">${esc(CL[k][0])}</option>`).join('')+'</optgroup>').join('')+'<optgroup label="Nations (CdM 2026)">'+Object.keys(NA).sort(byName).map(k=>`<option value="${k}">${esc(NA[k][0])}</option>`).join('')+'</optgroup>';
+$('sels').innerHTML=['Ligne 1','Ligne 2','Ligne 3','Colonne 1','Colonne 2','Colonne 3'].map((t,i)=>`<label>${t}<select id="s${i}">${OPTS}</select></label>`).join('');
+const selv=()=>[0,1,2,3,4,5].map(i=>$('s'+i).value);
+
+function check(v){
+const rows=v.slice(0,3),cols=v.slice(3);
+if(v.some(x=>!x))return 'Choisis les 6 critères.';
+if(new Set(v).size<6)return 'Chaque critère ne peut apparaître qu’une fois.';
+if(rows.some(isN)&&cols.some(isN))return 'Mets les nations soit en lignes, soit en colonnes (un joueur n’a qu’une sélection).';
+const z=[];rows.forEach(r=>cols.forEach(c=>{if(!IX[r]||!IX[c]||!both(r,c).length)z.push(nm(r)+' × '+nm(c))}));
+if(z.length)return 'Aucun joueur dans la base pour : '+z.join(', ')+'.';
+return '';
+}
+function rndFill(){
+const v=selv(),C=AC,N=AN;
+for(let t=0;t<3000;t++){
+const w=v.slice();
+for(let i=0;i<6;i++)if(!w[i]){const pool=(w.slice(0,3).some(isN)&&i>2)||(w.slice(3).some(isN)&&i<3)?C:C.concat(Math.random()<.2?N:[]);const o=pick(pool,1,w)[0];w[i]=o}
+if(!check(w)){w.forEach((x,i)=>$('s'+i).value=x);$('berr').textContent='';return}
+}
+$('berr').textContent='Impossible de compléter avec ces choix, change un critère.';
+}
+function custom(){
+const v=selv(),e=check(v);
+$('berr').textContent=e;if(e)return;
+const rows=v.slice(0,3),cols=v.slice(3),sols=[];
+rows.forEach(r=>cols.forEach(c=>sols.push(both(r,c))));
+G={rows,cols,sols};reset();
+}
+function reset(){
+ans=Array(9).fill(null);tries=0;used=new Set();done=false;shown=false;
+$('end').style.display='none';$('msg').textContent='';$('giveup').textContent='Voir les réponses';
+draw();
+}
+function start(){
+$('bld').style.display=lv==='p'?'block':'none';
+if(lv==='p'){if(G&&!$('s0').value){G.rows.concat(G.cols).forEach((x,i)=>$('s'+i).value=x)}custom();return}
+G=gen(lv);
+if(!G){$('msg').textContent='Pas de grille trouvée, réessaie.';return}
+reset();
+}
+function draw(){
+let h=`<div class="k"><b>${tries}</b><small>essai${tries>1?'s':''}</small></div>`;
+h+=G.cols.map(k=>`<div class="h">${lab(k)}</div>`).join('');
+G.rows.forEach((r,i)=>{
+h+=`<div class="h">${lab(r)}</div>`;
+for(let j=0;j<3;j++){const x=i*3+j,a=ans[x],s=G.sols[x];
+if(a!==null)h+=`<button class="c ok" data-x="${x}" disabled>${esc(P[a].n)}<small>${s.length} réponse${s.length>1?'s':''} possible${s.length>1?'s':''}</small></button>`;
+else if(shown)h+=`<div class="c"><span class="rv"><b>${s.slice(0,3).map(i=>esc(P[i].n)).join('<br>')}</b>${s.length>3?`<br>+${s.length-3} autre${s.length>4?'s':''}`:''}</span></div>`;
+else h+=`<button class="c" data-x="${x}" aria-label="${esc(nm(r)+' et '+nm(G.cols[j]))}" ${done?'disabled':''}><span class="pl">+</span></button>`;}
+});
+$('g').innerHTML=h;
+}
+function open(x){
+cur=x;const g=mode==='mp'?S:G,r=g.rows[x/3|0],c=g.cols[x%3];
+$('st').textContent=nm(r)+' × '+nm(c);
+$('q').value='';$('res').innerHTML='';
+$('sh').classList.add('on');setTimeout(()=>$('q').focus(),50);
+}
+function close(){$('sh').classList.remove('on')}
+function search(){
+const q=norm($('q').value.trim());
+if(q.length<2){$('res').innerHTML='';return}
+const w=q.split(/\s+/);
+const u=mode==='mp'&&S?new Set(S.cells.filter(Boolean).map(c=>c.i)):used;
+const r=[];P.forEach((p,i)=>{if(!u.has(i)&&w.every(x=>p.k.includes(x)))r.push(i)});
+r.sort((a,b)=>(P[a].k.startsWith(q)?0:1)-(P[b].k.startsWith(q)?0:1));
+$('res').innerHTML=r.slice(0,8).map(i=>`<li><button data-i="${i}">${esc(P[i].n)}</button></li>`).join('')||'<li style="padding:12px 4px;color:var(--mute)">Aucun joueur trouvé dans la base</li>';
+}
+function guess(i){
+if(mode==='mp'){close();mpGuess(i);return}
+close();tries++;
+const x=cur,ok=G.sols[x].includes(i);
+if(ok){ans[x]=i;used.add(i);$('msg').textContent='Bien vu !'}
+else $('msg').textContent=`Raté : ${P[i].n} ne coche pas les deux cases.`;
+draw();
+if(!ok){const el=document.querySelector(`.c[data-x="${x}"]`);if(el)el.classList.add('no')}
+if(ans.every(a=>a!==null))finish();
+}
+function finish(){
+done=true;draw();
+const n=ans.filter(a=>a!==null).length,miss=tries-n;
+$('sc').textContent=`${n} / 9`;
+$('sct').textContent=`${tries} essai${tries>1?'s':''}, ${miss} raté${miss>1?'s':''}`+(n===9&&miss===0?' : grille parfaite.':n===9?'.':' : réponses dévoilées.');
+$('end').style.display='block';
+}
+
+$('g').addEventListener('click',e=>{const b=e.target.closest('button.c');if(b&&!done)open(+b.dataset.x)});
+$('q').addEventListener('input',search);
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=$('res').querySelector('button');if(b)guess(+b.dataset.i)}if(e.key==='Escape')close()});
+$('res').addEventListener('click',e=>{const b=e.target.closest('button');if(b)guess(+b.dataset.i)});
+$('x').addEventListener('click',close);
+$('sh').addEventListener('click',e=>{if(e.target.id==='sh')close()});
+$('new').addEventListener('click',()=>{if(lv==='p'){[0,1,2,3,4,5].forEach(i=>$('s'+i).value='');rndFill();custom()}else start()});
+$('go').addEventListener('click',custom);
+$('rnd').addEventListener('click',rndFill);
+$('giveup').addEventListener('click',()=>{if(!done)finish();shown=!shown;$('giveup').textContent=shown?'Masquer les réponses':'Voir les réponses';draw()});
+/* ---------- Multijoueur (Firebase) ---------- */
+const FIREBASE_CONFIG={apiKey:"AIzaSyC12YXzW9Y6ioPpaTvaav9RNF0ApwFakF8",authDomain:"grille-de-foot.firebaseapp.com",databaseURL:"https://grille-de-foot-default-rtdb.europe-west1.firebasedatabase.app",projectId:"grille-de-foot",storageBucket:"grille-de-foot.firebasestorage.app",messagingSenderId:"109081477055",appId:"1:109081477055:web:9e90c7c1cabf6935f4ab0a"};
+let lost=-1,mode='solo',db=null,ref=null,me=null,S=null,pend=null,lastEv=null,mpShown=false,joined=false,popX=-1;
+const COLS=['#ff6b6b','#4dabff','#ffc233','#c084ff','#2dd4bf','#ff85d8','#a3e635','#ff9a52'];
+const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+let myName=ls('gf-name')||'';
+me=ls('gf-id');if(!me){me='p'+Math.random().toString(36).slice(2,10);ls('gf-id',me)}
+let myC=ls('gf-col')||COLS[Math.random()*COLS.length|0];ls('gf-col',myC);
+const mpEl=$('mp');
+let tT;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>el.classList.remove('on'),2600)}
+function setMode(m){mode=m;$('tSolo').setAttribute('aria-pressed',m==='solo');$('tMp').setAttribute('aria-pressed',m==='mp');$('solo').style.display=m==='solo'?'block':'none';mpEl.style.display=m==='mp'?'block':'none';document.querySelector('.lv').style.visibility=m==='solo'?'visible':'hidden';if(m==='mp')mpRender()}
+$('tSolo').addEventListener('click',()=>setMode('solo'));
+$('tMp').addEventListener('click',()=>setMode('mp'));
+try{if(FIREBASE_CONFIG&&window.firebase){firebase.initializeApp(FIREBASE_CONFIG);db=firebase.database();ref=db.ref('partie')}}catch(e){db=null}
+
+const pts=n=>n===1?150:n<=3?100:n<=6?50:0;
+const plName=p=>(S&&S.pl[p]&&S.pl[p].n)||'Quelqu’un';
+const plCol=p=>(S&&S.pl[p]&&S.pl[p].c)||'#ccc';
+const solsOf=(g,x)=>both(g.rows[x/3|0],g.cols[x%3]);
+const cleanName=s=>String(s||'').replace(/[\u0000-\u001f]/g,'').trim().slice(0,16);
+const okCol=c=>COLS.includes(c)?c:'#cccccc';
+const okKeys=a=>Array.isArray(a)&&a.length===3&&a.every(k=>k in CL||k in NA);
+function norm9(raw){const c=(raw&&raw.cells)||{};return Array.from({length:9},(_,x)=>{const v=c[x];return v&&Number.isInteger(v.i)&&P[v.i]?v:null})}
+function shape(raw){
+raw=raw||{};
+return {phase:['lobby','play','end'].includes(raw.phase)?raw.phase:'lobby',lv:['f','m','d'].includes(raw.lv)?raw.lv:'m',round:raw.round|0,rows:okKeys(raw.rows)?raw.rows:[],cols:okKeys(raw.cols)?raw.cols:[],cells:norm9(raw),pl:raw.pl&&typeof raw.pl==='object'?raw.pl:{},ev:raw.ev||null,last:raw.last||null};
+}
+const empty=()=>({phase:'lobby',lv:'m',round:0,pl:{}});
+
+function mpRender(){
+if(!db){mpEl.innerHTML=`<div class="pn"><h2>Multijoueur</h2><p>Le multijoueur n’est pas encore branché : il manque la configuration Firebase dans le fichier.</p></div>`;return}
+if(!joined){
+mpEl.innerHTML=`<div class="pn"><h2>Jouer entre amis</h2><p>Une seule partie pour tout le monde. Même grille pour tous : le premier qui trouve un joueur valide prend la case et marque les points. Pas de malus quand on rate.</p>
+<label for="mpN" style="font-weight:600;font-size:14px">Ton pseudo</label><input id="mpN" maxlength="16" placeholder="Ex. Antoine" value="${esc(myName)}">
+<button class="btn y" id="mpC">Rejoindre la partie</button><p id="mpE" style="color:var(--bad);font-weight:600;margin:8px 0 0"></p></div>
+<div class="pn"><h2>Barème</h2><p><b>100 pts</b> par case prise, <b>+50</b> si la case a 4 à 6 réponses possibles, <b>+100</b> pour 2 ou 3, <b>+150</b> pour une pépite (une seule réponse). <b>Série</b> : +25 par case prise d'affilée sans qu'un autre joueur marque entre-temps (jusqu'à +100). Les points s'additionnent sur les manches.</p></div>`;
+$('mpC').addEventListener('click',mpJoin);return}
+if(!S){mpEl.innerHTML=`<div class="pn"><h2>Connexion…</h2></div>`;return}
+const pl=Object.entries(S.pl).filter(([p,v])=>v&&v.n);
+const online=pl.filter(([p,v])=>v.on);
+const q=id=>document.getElementById(id);
+if(S.phase==='lobby'){
+mpEl.innerHTML=`<div class="pn"><h2>Salle d’attente</h2><p>Envoie le lien du jeu à tes amis : ils ouvrent l’onglet Multijoueur et appuient sur « Rejoindre la partie ».</p>
+<ul class="pls">${online.map(([p,v])=>`<li><span class="dot" style="background:${okCol(v.c)}"></span>${esc(v.n)}${p===me?' (toi)':''}</li>`).join('')}</ul>
+<button class="btn y" id="mpGo">Lancer la partie</button>
+<div style="height:8px"></div><button class="btn g" id="mpQ">Quitter</button></div>`;
+q('mpGo').addEventListener('click',newRound);q('mpQ').addEventListener('click',mpLeave);return}
+const sorted=pl.slice().sort((a,b)=>(b[1].tot|0)-(a[1].tot|0));
+let h=`<div class="sb">${sorted.map(([p,v])=>`<div class="${p===me?'me':''}" style="${v.on?'':'opacity:.5'}"><span class="dot" style="background:${okCol(v.c)}"></span><span><b>${v.tot|0}</b><small>${esc(v.n)}${(v.st|0)>1?' · série x'+v.st:''}</small></span></div>`).join('')}</div>`;
+h+=`<div class="g"><div class="k"><b>${S.round}</b><small>manche</small></div>`+S.cols.map(k=>`<div class="h">${lab(k)}</div>`).join('');
+S.rows.forEach((r,i)=>{h+=`<div class="h">${lab(r)}</div>`;for(let j=0;j<3;j++){const x=i*3+j,c=S.cells[x];
+if(c)h+=`<div class="c mine${popX===x?' pop':''}" style="--pc:${okCol(plCol(c.p))}">${esc(P[c.i].n)}<small>${esc(plName(c.p))} · +${c.pts|0}</small></div>`;
+else if(S.phase==='end'&&mpShown){const s=solsOf(S,x);h+=`<div class="c"><span class="rv"><b>${s.slice(0,3).map(i=>esc(P[i].n)).join('<br>')}</b>${s.length>3?`<br>+${s.length-3}`:''}</span></div>`}
+else h+=`<button class="c" data-m="${x}" aria-label="${esc(nm(r)+' et '+nm(S.cols[j]))}" ${S.phase!=='play'?'disabled':''}><span class="pl">${pend&&pend.x===x?'…':'+'}</span></button>`}});
+h+='</div>';popX=-1;
+if(S.phase==='end'){
+const rs=pl.slice().sort((a,b)=>(b[1].sc|0)-(a[1].sc|0));
+h+=`<div class="pn" style="margin-top:12px"><h2>Fin de la manche ${S.round}</h2><ol class="rk">${rs.map(([p,v])=>`<li><span class="dot" style="background:${okCol(v.c)}"></span><span>${esc(v.n)}</span><b>+${v.sc|0}</b><em>&nbsp;${v.tot|0} au total</em></li>`).join('')}</ol>
+<div class="row"><button class="btn y" id="mpNx">Manche suivante</button><button class="btn g" id="mpRv">${mpShown?'Masquer':'Voir'} les réponses</button></div>
+<div style="height:8px"></div><button class="btn g" id="mpRs">Nouvelle partie (scores à zéro)</button></div>`}
+else h+=`<div class="bar"><button id="mpEnd">Terminer la manche</button></div>`;
+h+=`<p class="note"><button id="mpQ" style="background:none;border:0;color:#fff;text-decoration:underline;min-height:44px">quitter la partie</button></p>`;
+mpEl.innerHTML=h;
+mpEl.querySelectorAll('button[data-m]').forEach(b=>b.addEventListener('click',()=>{if(S.phase==='play'&&!pend)open(+b.dataset.m)}));
+if(q('mpNx'))q('mpNx').addEventListener('click',newRound);
+if(q('mpRv'))q('mpRv').addEventListener('click',()=>{mpShown=!mpShown;mpRender()});
+if(q('mpRs'))q('mpRs').addEventListener('click',resetGame);
+if(q('mpEnd'))q('mpEnd').addEventListener('click',()=>ref.transaction(cur=>{if(!cur)return cur;if(cur.phase==='play'){cur.phase='end';cur.ev=null}return cur}));
+q('mpQ').addEventListener('click',mpLeave);
+}
+
+function mpJoin(){
+const n=cleanName($('mpN').value);if(!n){$('mpE').textContent='Choisis un pseudo.';return}
+myName=n;ls('gf-name',n);
+const pr=ref.child('pl/'+me);
+pr.transaction(cur=>{cur=cur||{sc:0,tot:0,st:0};cur.n=n;cur.c=myC;cur.on=true;return cur});
+pr.child('on').onDisconnect().set(false);
+joined=true;
+ref.on('value',onVal,()=>{toast('Connexion à la partie impossible.');});
+mpRender();
+}
+function mpLeave(){if(ref){ref.off('value',onVal);ref.child('pl/'+me+'/on').set(false)}joined=false;S=null;pend=null;mpRender()}
+function onVal(snap){
+const prev=S;S=shape(snap.val());
+const e=S.ev;
+if(e&&e.id&&e.id!==lastEv){
+if(lastEv!==null&&P[e.i]&&Number.isInteger(e.x)){
+if(e.k==='m'){if(e.p!==me)toast(`${plName(e.p)} tente ${P[e.i].n}… raté`)}
+else{popX=e.x;if(e.p!==me&&e.x===lost){toast(`Trop tard, ${plName(e.p)} a pris la case avec ${P[e.i].n}.`);lost=-1}else if(e.p!==me&&S.rows.length)toast(`${plName(e.p)} prend ${nm(S.rows[e.x/3|0])} × ${nm(S.cols[e.x%3])} avec ${P[e.i].n}${(e.st|0)>1?' · série x'+e.st:''}${e.r?' · pépite !':''}`)}}
+lastEv=e.id}else if(lastEv===null)lastEv=e&&e.id||'';
+if(prev&&prev.round!==S.round&&S.phase==='play'){mpShown=false;toast(`Manche ${S.round} : c’est parti !`)}
+if(pend&&S.cells[pend.x]&&S.cells[pend.x].p!==me){toast(`Trop tard, ${plName(S.cells[pend.x].p)} a pris la case.`);pend=null}
+if(mode==='mp')mpRender();
+}
+const rid=()=>Math.random().toString(36).slice(2,10);
+function newRound(){
+const g=gen('u');if(!g){toast('Pas de grille trouvée, réessaie.');return}
+const r0=S?S.round:0;
+ref.transaction(cur=>{cur=cur||empty();if((cur.round|0)!==r0&&cur.phase==='play')return;cur.rows=g.rows;cur.cols=g.cols;cur.cells=null;cur.round=(cur.round|0)+1;cur.phase='play';cur.last=null;cur.ev=null;
+Object.values(cur.pl||{}).forEach(v=>{v.sc=0;v.st=0});return cur});
+}
+function resetGame(){ref.transaction(cur=>{cur=cur||empty();cur.phase='lobby';cur.round=0;cur.cells=null;cur.ev=null;cur.last=null;cur.rows=null;cur.cols=null;Object.values(cur.pl||{}).forEach(v=>{v.sc=0;v.st=0;v.tot=0});return cur})}
+function mpGuess(i){
+const x=cur;if(!S||S.phase!=='play'||S.cells[x])return;
+if(!solsOf(S,x).includes(i)){toast(`Raté : ${P[i].n} ne coche pas les deux cases.`);ref.child('ev').set({k:'m',id:rid(),p:me,i,x});return}
+pend={x,i};mpRender();
+const rows=S.rows.slice(),cols=S.cols.slice();let got=0;
+ref.transaction(c=>{
+if(!c)return c;
+if(c.phase!=='play'||!okKeys(c.rows)||c.rows.join()!==rows.join()||c.cols.join()!==cols.join())return;
+const cells=norm9(c);if(cells[x]||cells.some(v=>v&&v.i===i))return;
+const pl=c.pl&&c.pl[me];if(!pl)return;
+const n=both(rows[x/3|0],cols[x%3]).length;
+pl.st=c.last===me?(pl.st|0)+1:1;
+Object.entries(c.pl).forEach(([p,v])=>{if(p!==me)v.st=0});
+got=100+pts(n)+Math.min(100,(pl.st-1)*25);
+c.cells=c.cells||{};c.cells[x]={p:me,i,pts:got};pl.sc=(pl.sc|0)+got;pl.tot=(pl.tot|0)+got;c.last=me;
+c.ev={id:rid(),k:'c',p:me,i,x,st:pl.st,r:n===1};
+if(norm9(c).every(Boolean))c.phase='end';
+return c;
+},(err,ok)=>{pend=null;if(err)toast('Problème de connexion, réessaie.');else if(ok)toast(`Bien vu ! +${got}`);else if(S&&S.cells[x]&&S.cells[x].p!==me)toast(`Trop tard, ${plName(S.cells[x].p)} a pris la case.`);else{lost=x;toast('Trop tard, la case vient d’être prise.')}mpRender()},false);
+}
+
+document.querySelectorAll('.lv button').forEach(b=>b.addEventListener('click',()=>{lv=b.dataset.l;document.querySelectorAll('.lv button').forEach(x=>x.setAttribute('aria-pressed',x===b));start()}));
+start();
+}
+</script>
+</body>
+</html>
