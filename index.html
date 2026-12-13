@@ -263,19 +263,21 @@ body.home .tile small{font-size:12px}
 .hlinks .link{color:#fff;font-weight:700}
 .rmod details.rules{margin:0;padding:0;background:none;overflow:auto}
 .rmod{overflow:auto}
-@media (min-height:701px){
-body.home h1{font-size:30px}
-body.home .segc{margin:12px 0 16px}body.home .segc button{min-height:46px}
-body.home .stack>*+*{margin-top:14px}
-body.home .hero{padding:20px}body.home .hero h2{font-size:28px;margin-top:22px}body.home .hero p{font-size:15px;margin-bottom:14px}body.home .hero .btn{min-height:50px}
-body.home .day{padding:16px}body.home .day .cal{width:56px;height:60px}body.home .day .cal b{font-size:25px}
-body.home .tiles{gap:10px}
-body.home .tile{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;padding:14px;min-height:104px}
-body.home .tile .ic{margin-bottom:10px}body.home .tile b{font-size:16px}body.home .tile small{font-size:13px;margin-top:2px}
-body.home .hlinks{margin-top:8px}
-}
-html{background:#1a7444;min-height:100%}
-@media (max-height:700px){body.home .hero h2{font-size:21px;margin-top:6px}body.home .hero .art{display:none}body.home h1{font-size:22px}}
+/* accueil : remplit l'écran quelle que soit sa hauteur */
+html{min-height:100%;background:repeating-linear-gradient(90deg,var(--grass) 0 52px,var(--grass2) 52px 104px) fixed var(--grass)}
+body{background:none!important;min-height:100%}
+body.home .wrap{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+body.home main#solo:not([hidden]){flex:1;display:flex;flex-direction:column}
+body.home main#solo .stack{flex:1;display:flex;flex-direction:column;gap:clamp(10px,2vh,16px)}
+body.home main#solo .stack>*+*{margin-top:0}
+body.home .hero{flex:1.3 1 auto;justify-content:flex-end}
+body.home .tiles{flex:1.6 1 auto;grid-auto-rows:1fr}
+body.home .tile{height:100%;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:12px 14px}
+body.home .tile .ic{margin:0 0 8px}body.home .tile b{font-size:16px}body.home .tile small{font-size:13px;margin-top:2px}
+@media (max-height:700px){body.home .tile{display:grid;grid-template-columns:30px 1fr;column-gap:10px;align-items:center;align-content:center}body.home .tile .ic{margin:0;grid-row:span 2}body.home .tile b{font-size:15px}body.home .tile small{font-size:12px}}
+body.home .hlinks{margin-top:auto}
+@media (max-height:620px){body.home .hero h2{font-size:21px;margin-top:6px}body.home .hero .art{display:none}body.home h1{font-size:22px}}
+@media (min-height:621px){body.home .hero h2{font-size:27px}body.home h1{font-size:30px}}
 </style>
 </head>
 <body>
