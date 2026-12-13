@@ -239,6 +239,31 @@ body.playing .rx{margin-top:8px}body.playing .rx button{height:40px}
 .gw .h{min-height:0;padding:2px}
 @media (max-height:700px){body.playing .top .tl b{font-size:21px}body.playing .pts b{font-size:24px}body.playing .dots{display:none}body.playing .actions .btn{min-height:44px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* accueil sans défilement */
+body.home header{padding-top:calc(4px + env(safe-area-inset-top))}
+body.home h1{font-size:26px}
+body.home .segc{margin:8px 0 10px}
+body.home .segc button{min-height:40px}
+body.home .stack{gap:10px}
+body.home .hero{min-height:0;padding:16px;border-radius:20px}
+body.home .hero .art{top:-70px;right:-36px;transform:rotate(-12deg) scale(.8)}
+body.home .hero h2{font-size:24px;margin-top:22px}
+body.home .hero p{margin-bottom:10px;font-size:14px}
+body.home .hero .btn{min-height:46px}
+body.home .day{padding:12px 14px}
+body.home .day .cal{width:50px;height:52px}body.home .day .cal b{font-size:22px}
+body.home .day .muted{font-size:14px;line-height:1.3}
+body.home .tiles{gap:8px}
+body.home .tile{min-height:0;padding:11px 12px;display:grid;grid-template-columns:30px 1fr;column-gap:10px;align-items:center}
+body.home .tile .ic{margin:0;grid-row:span 2}
+body.home .tile b{font-size:15px;line-height:1.2}
+body.home .tile small{font-size:12px}
+.hlinks{display:flex;justify-content:center;gap:22px;flex-wrap:wrap}
+.hlinks .link{color:#fff;font-weight:700}
+.rmod details.rules{margin:0;padding:0;background:none;overflow:auto}
+.rmod{overflow:auto}
+@media (max-height:700px){body.home .hero h2{font-size:21px;margin-top:6px}body.home .hero .art{display:none}body.home h1{font-size:22px}}
 </style>
 </head>
 <body>
@@ -1653,7 +1678,7 @@ const RULES=`<details class="rules"><summary>Règles et barème</summary><table>
 <tr><td>Réponse avant la fin de l’anneau (20 s)</td><td>+5</td></tr><tr><td>Joueur peu connu (💎 pépite)</td><td>+5</td></tr>
 <tr><td>Par indice pris sur la case</td><td>−3</td></tr>
 <tr><td>Bonus Double · 8e grille</td><td>×2</td></tr></table>
-<p>Une 💎 pépite est un joueur parmi les moins consultés sur Wikipédia en français ces 12 derniers mois : il rapporte 5 points de plus. Trouve un joueur qui coche le critère de la ligne ET celui de la colonne : un club, une sélection ou un palmarès (🏆 Ligue des champions, champion d’Angleterre, d’Espagne ou d’Italie). Une partie = 8 grilles. Chaque bonus sert une fois par partie : Double, indices Nom, Poste, Époque et Nationalité, et en multi Annule (efface la case d’un adversaire, qui perd ses points ; il faut la reprendre avec un autre joueur). En multi, une ligne compte seulement si tu as pris les 3 cases. Note de grille : S = 9 cases, A = 7 ou plus, B = 4 ou plus. Pas de malus quand on rate.</p></details>`;
+<p>Une 💎 pépite est un joueur parmi les moins consultés sur Wikipédia en français ces 12 derniers mois : il rapporte 5 points de plus. Trouve un joueur qui a joué pour le club (ou la sélection) de la ligne ET celui de la colonne. Dans les thèmes Palmarès, certains critères sont des titres : Ligue des champions, champion d’Angleterre, d’Espagne ou d’Italie. Une partie = 8 grilles. Chaque bonus sert une fois par partie : Double, indices Nom, Poste, Époque et Nationalité, et en multi Annule (efface la case d’un adversaire, qui perd ses points ; il faut la reprendre avec un autre joueur). En multi, une ligne compte seulement si tu as pris les 3 cases. Note de grille : S = 9 cases, A = 7 ou plus, B = 4 ou plus. Pas de malus quand on rate.</p></details>`;
 
 /* ---------- Affichage ---------- */
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -1714,7 +1739,7 @@ function confetti(n){if(RM)return;const cs=['#fff200','#a72144','#1a7444','#ffff
 function emoji(e){if(RM){toast(e);return}const d=document.createElement('div');d.className='emo';d.textContent=e;d.style.left=(10+Math.random()*75)+'vw';$('fx').appendChild(d);setTimeout(()=>d.remove(),2100)}
 function countUp(root){root.querySelectorAll('[data-cu]').forEach(el=>{const [a,b]=el.dataset.cu.split(',').map(Number);if(RM||a===b){el.textContent=b;return}const t0=performance.now();const st=t=>{const k=Math.min(1,(t-t0)/700);el.textContent=Math.round(a+(b-a)*(1-(1-k)**3));if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)})}
 /* ajustement de la grille à l'écran */
-function setPlaying(on){document.documentElement.classList.toggle('playing',on);document.body.classList.toggle('playing',on);if(on)window.scrollTo(0,0)}
+function setPlaying(on){document.body.classList.remove('home');document.documentElement.classList.toggle('playing',on);document.body.classList.toggle('playing',on);if(on)window.scrollTo(0,0)}
 function fitGrid(root){const gw=root&&root.querySelector('.gw');if(!gw)return;const g=gw.querySelector('.g');const W=gw.clientWidth,H=gw.clientHeight;if(!W||!H)return;const r=Math.max(.8,Math.min(1.08,W/H)),w=Math.min(W,H*r);g.style.width=w+'px';g.style.height=(w/r)+'px'}
 addEventListener('resize',()=>{fitGrid(soloEl.hidden?mpEl:soloEl)});
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(!$('sh').classList.contains('on'))fitGrid(soloEl.hidden?mpEl:soloEl)});
@@ -1851,8 +1876,8 @@ const dr=dayRes(),sk=streak(),d=new Date(),M=['janv.','févr.','mars','avr.','ma
 h+=`<div class="stack"><div class="hero"><div class="art" aria-hidden="true"><i class="a"></i><i></i><i class="b"></i><i></i><i class="a"></i><i></i><i class="c"></i><i></i><i class="a"></i></div><h2>Prêt pour 8 grilles ?</h2><p>Thème Classique · record ${rec('classic')||'—'}</p><button class="btn sun" id="hPlay">Jouer</button></div>
 <div class="card day"><div class="cal"><small>${M[d.getMonth()]}</small><b>${d.getDate()}</b></div><div class="tx"><b>Grille du jour</b><p class="muted">${dr?`Note ${dr.g} · ${dr.s} pts`:'Une grille, la même pour tous'}${sk?` · <span class="fire">🔥 ${sk}</span>`:''}</p></div>${dr?'<button class="btn t sm" id="hShare">Partager</button>':'<button class="btn sm" id="hDay">Jouer</button>'}</div>
 <div class="tiles"><button class="tile" id="hThemes"><span class="ic" style="background:var(--deep)">☰</span><b>Thèmes</b><small>22 façons de jouer</small></button><button class="tile" id="hSurprise"><span class="ic" style="background:var(--rose)">?</span><b>Surprise</b><small>Un thème au hasard</small></button><button class="tile" id="hDefi"><span class="ic" style="background:var(--sea)">⚔</span><b>Défier un ami</b><small>Une grille, un lien à envoyer</small></button><button class="tile" id="hPerso"><span class="ic" style="background:#c9a800">✎</span><b>Grille perso</b><small>Choisis les 6 critères</small></button></div>
-<div style="text-align:center"><button class="link" id="hTuto">Comment jouer ?</button></div></div>${RULES}`;
-soloEl.innerHTML=h;setPlaying(false);return}
+<div class="hlinks"><button class="link" id="hTuto">Comment jouer ?</button><button class="link" id="hRules">Règles et barème</button></div></div>`;
+soloEl.innerHTML=h;setPlaying(false);document.body.classList.add('home');return}
 if(G.phase==='themes'){h+=`<div class="navb"><button class="link" data-home>‹ Accueil</button><button class="link" id="hSurprise">Surprise</button></div><h2>Choisis un thème</h2><p class="muted">Touche un thème pour lancer une partie de 8 grilles.</p>${themesHTML(null,true)}`;soloEl.innerHTML=h;setPlaying(false);return}
 if(G.phase==='build'){h+=`<div class="navb"><button class="link" data-home>‹ Accueil</button></div>`+persoHTML();soloEl.innerHTML=h;setPlaying(false);persoBind();return}
 h+=`<div class="navb"><button class="link" data-home>‹ Accueil</button>${G.phase==='play'?'<button class="link" id="hTuto">Aide</button>':''}</div>`+topHTML();
@@ -1895,6 +1920,7 @@ if(t.closest('#hSurprise')){sMatch(randTheme());toast(`Thème surprise : <b>${es
 if(t.closest('#hDefi')){const g=genT('classic');sSingle('perso',g,{forDefi:true});return}
 if(t.closest('#hPerso')){G={phase:'build'};sRender();return}
 if(t.closest('#hTuto')){showTuto(0);return}
+if(t.closest('#hRules')){openModal('<div class="rmod">'+RULES.replace('<details class="rules">','<details class="rules" open>')+'</div>');return}
 const tb=t.closest('[data-th]');if(tb&&G.phase==='themes'){sMatch(tb.dataset.th);return}
 if(t.closest('[data-cancel]')){sPick=null;sRender();return}
 if(t.closest('#sBonus')){openBonus(G.used,G.dbl,sBonus,'s');return}
